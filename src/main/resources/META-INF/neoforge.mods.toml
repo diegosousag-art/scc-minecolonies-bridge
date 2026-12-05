@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+[[mods]]
+modId = "sccbridge"
+version = "${v}"
+displayName = "SCC <-> MineColonies Bridge"
+authors = "DRV"
+description = "Server-side bridge: a Storage Cable Connector (SCC) Cable Bus next to a MineColonies Warehouse fills colony requests from the SCC network and can ask a Requester to auto-craft what is missing."
+[[dependencies.sccbridge]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "SERVER"
+[[dependencies.sccbridge]]
+modId = "scc"
+type = "required"
+versionRange = "[1.7.0,)"
+ordering = "AFTER"
+side = "SERVER"
+[[dependencies.sccbridge]]
+modId = "minecolonies"
+type = "required"
+versionRange = "[1.1,)"
+ordering = "AFTER"
+side = "SERVER"
