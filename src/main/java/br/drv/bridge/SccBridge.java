@@ -65,7 +65,9 @@ public class SccBridge {
     static final Gson GSON = new Gson();
 
     /** linha de Requester usada pela ponte, para limpar depois */
-    static final class Linha { long x, y, z; int linha; String item; String dim; boolean categoria; long desde; int falhasBase; }
+    static final class Linha { long x, y, z; int linha; String item; String dim; boolean categoria; long desde; int falhasBase; long visto; }
+    /** tempo que uma linha do Requester continua ligada depois que o pedido some da fila (o MineColonies recria os pedidos com ids novos) */
+    static final long GRACA_MS = 180_000L;
 
     private final Map<String, Long> tentativas = new HashMap<>();
     private final Map<String, Set<String>> descartados = new HashMap<>();   // pedido de categoria -> itens que o SCC reprovou (sem caminho de fabricacao)
@@ -174,6 +176,7 @@ public class SccBridge {
         for (IToken<?> token : filas) {
             String id = String.valueOf(token.getIdentifier());
             abertosAgora.add(id);
+            Linha uso = usadas.get(id); if (uso != null) uso.visto = System.currentTimeMillis();
             if (tratados >= MAX_POR_PASSADA) continue;
             Long ultima = tentativas.get(id);
             if (ultima != null && agora - ultima < 600) continue;   // 30 s entre tentativas do mesmo pedido
@@ -197,6 +200,8 @@ public class SccBridge {
         for (Iterator<Map.Entry<String, Linha>> it = usadas.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<String, Linha> en = it.next();
             if (abertosAgora.contains(en.getKey())) continue;
+            Linha lv = en.getValue();
+            if (System.currentTimeMillis() - (lv.visto > 0 ? lv.visto : lv.desde) < GRACA_MS) continue;   // pode ser so o pedido recriado com id novo
             liberar(mundo, en.getValue()); it.remove(); salvar();
         }
         if (tentativas.size() > 5000) tentativas.clear();
@@ -409,6 +414,8 @@ public class SccBridge {
             return;
         }
         StackKey chave = StackKey.of(modelo);
+        // ja existe uma linha da ponte pedindo esse mesmo item (o pedido foi recriado com outro id): so mantem ela ligada
+        for (Linha ex : usadas.values()) { if (chave.encode().equals(ex.item)) { ex.visto = System.currentTimeMillis(); return; } }
         for (RequesterBlockEntity rq : rqs) {
             for (int i = 0; i < RequesterBlockEntity.ROWS; i++) {
                 RequesterBlockEntity.Row row = rq.row(i);
